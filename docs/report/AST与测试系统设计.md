@@ -71,7 +71,7 @@ Ast makeNode(
 void printAst(const Ast\& root, std::ostream\& output);
 
 void exportAstDot(
-    const Ast\& root,
+    const Ast& root,
     const std::string\& outputPath
 );
 ```
@@ -133,7 +133,7 @@ StellarX12 负责整理用例、组织测试和汇总结果；各模块负责人
 
 ```c
 int a;
-a = 2 + 3 \* 4;
+a = 2 + 3 * 4;
 write(a);
 ```
 
