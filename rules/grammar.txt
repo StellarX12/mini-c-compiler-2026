@@ -1,0 +1,44 @@
+%start S
+%token int if else while read write IDENT NUMBER
+%token + - * / < > == != <= >= = ( ) { } ; ,
+
+S -> Program
+Program -> StatementList
+StatementList -> Statement StatementList
+StatementList -> EPS
+
+Statement -> VarDecl
+Statement -> AssignStmt
+Statement -> IfStmt
+Statement -> WhileStmt
+Statement -> ReadStmt
+Statement -> WriteStmt
+Statement -> CompoundStmt
+
+VarDecl -> int IDENT ;
+VarDecl -> int IDENT = Expr ;
+AssignStmt -> IDENT = Expr ;
+CompoundStmt -> { StatementList }
+IfStmt -> if ( Expr ) Statement
+IfStmt -> if ( Expr ) Statement else Statement
+WhileStmt -> while ( Expr ) Statement
+ReadStmt -> read ( IDENT ) ;
+WriteStmt -> write ( Expr ) ;
+
+Expr -> RelExpr
+RelExpr -> AddExpr < AddExpr
+RelExpr -> AddExpr > AddExpr
+RelExpr -> AddExpr == AddExpr
+RelExpr -> AddExpr != AddExpr
+RelExpr -> AddExpr <= AddExpr
+RelExpr -> AddExpr >= AddExpr
+RelExpr -> AddExpr
+AddExpr -> AddExpr + Term
+AddExpr -> AddExpr - Term
+AddExpr -> Term
+Term -> Term * Factor
+Term -> Term / Factor
+Term -> Factor
+Factor -> IDENT
+Factor -> NUMBER
+Factor -> ( Expr )
