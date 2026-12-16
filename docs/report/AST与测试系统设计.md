@@ -24,25 +24,25 @@ enum class AstKind {
 struct AstNode {
     AstKind kind;
     std::string text;
-    std::vector<std::shared\_ptr<AstNode>> children;
+    std::vector<std::shared_ptr<AstNode>> children;
     int line = 1;
     int column = 1;
 };
 
-using Ast = std::shared\_ptr<AstNode>;
+using Ast = std::shared_ptr<AstNode>;
 ```
 
 |节点类型|`text` 内容|`children` 的顺序|
 |-|-|-|
 |Program|空字符串|按源程序顺序排列的语句，允许为空|
 |Block|空字符串|按源程序顺序排列的块内语句，允许为空|
-|VarDecl|变量名|无初始化时为空；有初始化时为 `\[初始表达式]`|
-|Assign|变量名|`\[右侧表达式]`|
-|If|空字符串|`\[条件, then语句]` 或 `\[条件, then语句, else语句]`|
-|While|空字符串|`\[条件, 循环体]`|
+|VarDecl|变量名|无初始化时为空；有初始化时为 `[初始表达式]`|
+|Assign|变量名|`[右侧表达式]`|
+|If|空字符串|`[条件, then语句]` 或 `[条件, then语句, else语句]`|
+|While|空字符串|`[条件, 循环体]`|
 |Read|变量名|无|
-|Write|空字符串|`\[输出表达式]`|
-|Binary|算术或关系运算符|`\[左表达式, 右表达式]`|
+|Write|空字符串|`[输出表达式]`|
+|Binary|算术或关系运算符|`[左表达式, 右表达式]`|
 |Identifier|变量名|无|
 |Number|整数字面量原文|无|
 
@@ -51,7 +51,7 @@ using Ast = std::shared\_ptr<AstNode>;
 * 根节点为 `Program`，花括号代码块使用 `Block`。括号、分号和文法中的辅助非终结符不单独建立节点。
 * 运算优先级和结合性通过树结构体现，例如 `8 - 3 - 1` 表示为 `(8 - 3) - 1`。
 * `line`、`column` 从 1 开始，记录结构的起始位置；二元表达式取左表达式的起始位置。空程序的根节点位置为 `(1, 1)`。
-* 使用 `std::shared\_ptr` 管理节点，不保存父节点指针，不构造环；必需子节点不为空，可选 else 通过子节点数量区分。
+* 使用 `std::shared_ptr` 管理节点，不保存父节点指针，不构造环；必需子节点不为空，可选 else 通过子节点数量区分。
 * 合法空程序返回包含零条语句的 `Program`，不以空指针表示成功。可视化和后端读取时不修改 AST。
 
 ## 2\. 调用接口与模块对接
@@ -61,16 +61,16 @@ using Ast = std::shared\_ptr<AstNode>;
 ```cpp
 Ast makeNode(
     AstKind kind,
-    const std::string\& text = "",
+    const std::string& text = "",
     int line = 1,
     int column = 1
 );
 
-void printAst(const Ast\& root, std::ostream\& output);
+void printAst(const Ast& root, std::ostream& output);
 
 void exportAstDot(
     const Ast& root,
-    const std::string\& outputPath
+    const std::string& outputPath
 );
 ```
 
@@ -80,7 +80,7 @@ void exportAstDot(
 |`printAst`|输出带层级缩进的文本树，用于调试和检查|
 |`exportAstDot`|将 AST 导出为 DOT 文件，供转换为树图|
 
-`outputPath` 是输出文件路径，由调用方传入；入口负责创建输出目录。遇到空根节点或导出失败时报告错误，拟使用 `std::runtime\_error`，具体错误传递方式与统一入口确认。
+`outputPath` 是输出文件路径，由调用方传入；入口负责创建输出目录。遇到空根节点或导出失败时报告错误，拟使用 `std::runtime_error`，具体错误传递方式与统一入口确认。
 
 模块职责：
 
@@ -99,7 +99,7 @@ void exportAstDot(
 提供两种展示形式：
 
 * **文本树**：通过层级缩进展示节点，用于开发时快速检查，可输出到终端或保存为文本。
-* **节点与连线树图**：导出 DOT，再转换为 PNG 或 SVG，用于报告和答辩。图片转换工具和集成方法在实现时确定并补充说明。
+* **节点与连线树图**：导出 DOT，再转换为 PNG 或 SVG，用于报告和答辩。初版已提供 exportAstSvg 直接导出 SVG，也可使用 Graphviz 转换 DOT。
 
 两种展示读取同一棵 AST。DOT 导出时，每个节点分配独立编号，即使内容相同也不能合并；标签展示节点类别和必要内容，例如 `Assign: a`、`Binary: +`。无需制作图形界面。
 
@@ -143,7 +143,7 @@ Program
 ├── Assign: a
 │   └── Binary: +
 │       ├── Number: 2
-│       └── Binary: \*
+│       └── Binary: *
 │           ├── Number: 3
 │           └── Number: 4
 └── Write
@@ -166,3 +166,7 @@ exportAstDot(root, dotFilePath);
 
 对接确认后的公共接口汇总到 [开发约定](../开发约定.md)，详细测试结果在实现完成后补充。
 
+
+## 初版实现补充
+
+已保留与语法模块兼容的 makeNode，并实现 printAst、exportAstDot 和新增的 exportAstSvg。直接 SVG 导出无需外部绘图工具。构建、调用和验收记录见 [AST 模块说明](../notes/AST模块.md)。

@@ -1,8 +1,6 @@
-// #15 的 AstKind、AstNode、Ast 与内联 makeNode
-// 换用正式 AST 头及实现时避免重复定义 makeNode。语法的 semantic.cpp 必须保留
-// ==========================================================================
-//  slr-parser-phase-6：【构造 AST 与语法报错】，语法归约和后端共用的 AST 节点。
+// 语法归约、可视化和三地址代码共用的节点定义。
 #pragma once
+#include <iosfwd>
 #include <memory>
 #include <string>
 #include <vector>
@@ -26,3 +24,9 @@ struct AstNode {
 inline Ast makeNode(AstKind kind, const std::string& text = "", int line = 1, int column = 1) {
     return std::make_shared<AstNode>(AstNode{kind, text, {}, line, column});
 }
+
+// 不修改 AST；空根、空子节点、环和输出失败时抛出 std::runtime_error。
+void printAst(const Ast& root, std::ostream& output);
+void exportAstDot(const Ast& root, const std::string& outputPath);
+// 直接导出可用浏览器打开的树图，不依赖外部绘图程序。
+void exportAstSvg(const Ast& root, const std::string& outputPath);
