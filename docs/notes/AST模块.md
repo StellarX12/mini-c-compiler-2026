@@ -52,6 +52,4 @@ Ninja/Makefiles 等单配置生成器下，示例位于 `tmp/build/ast/ast_demo`
 
 完整词法、AST、三地址代码集成仍由统一入口联调。本轮不声称完成整个编译器。SVG 采用简单的自上而下布局，大树可能需要浏览器缩放。
 
-本轮使用 Codex 辅助实现、文档和测试；后续汇总到报告的 GenAI 使用说明，提交前由负责人检查并理解实现。
-
 本轮生成的展示结果：[示例树图 SVG](../evidence/ast-demo.svg)，对应源程序为 `examples/ast-demo.mc`，文本预期为 `tests/expected/ast-demo.txt`。SVG 已渲染检查，节点、连线和先乘后加的层级清晰。
