@@ -70,6 +70,24 @@ AST 与可视化初版的构建、示例和测试说明见 [AST 模块](docs/not
 * 由另一名成员确认功能正常，再合并代码、关闭任务。
 * 最后联调完整流程，确认声明、赋值、条件、循环和读写均可处理，Token、AST 图和三地址代码可保存，错误程序能报错。
 
+## 初版构建与运行
+
+在仓库根目录使用 CMake 3.16 或以上版本和支持 C++17 的编译器构建。
+
+```powershell
+cmake -S . -B tmp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build tmp/build --config Release
+ctest --test-dir tmp/build -C Release --output-on-failure
+```
+
+词法源码合入后，CMake 会构建统一入口 `mini-c`。下面的示例包含声明、赋值、表达式和输出语句。
+
+```powershell
+.\tmp\build\bin\mini-c.exe --lexer rules/lexer.rules --grammar rules/grammar.txt --source examples/ir-demo.mc --out output/ir-demo
+```
+
+输出目录包含 Token、SLR 分析表、分析记录、AST 文本和树图，以及四元式 `ir.txt`。四元式可与 [ir-demo.txt](tests/expected/ir-demo.txt) 对照。初版支持声明及初始化、赋值、二元表达式和 `write`。条件、循环和读入由后续版本接入。
+
 ## 关键日期
 
 * 2026 年 12 月 23 日前：提交最终文档。
