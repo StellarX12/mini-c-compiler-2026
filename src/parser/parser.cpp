@@ -1,0 +1,79 @@
+//  slr-parser-phase-5：【运行移进归约分析】，用状态栈和语义栈运行 SLR 分析器并记录每一步。
+#include "semantic.h"
+#include <sstream>
+
+namespace {
+//  slr-parser-phase-5：【运行移进归约分析】，检查类别、结束符位置和 EOF 词素。
+Diagnostic checkInput(const Grammar& g, const std::vector<Token>& tokens) {
+    for (std::size_t i = 0; i < tokens.size(); ++i) {
+        const auto& t = tokens[i];
+        auto id = g.ids.find(t.kind);
+        if (id == g.ids.end() || !g.terminals.count(id->second))
+            return {"Unknown token: " + t.kind, t.line, t.column};
+        if (id->second == g.eof && (i + 1 != tokens.size() || !t.lexeme.empty()))
+            return {"Invalid EOF", t.line, t.column};
+    }
+    if (tokens.empty() || tokens.back().kind != "EOF") return {"Missing EOF"};
+    return {};
+}
+
+//  slr-parser-phase-6：【构造 AST 与语法报错】，列出当前状态能够接受的终结符。
+Diagnostic unexpected(const ParserConfig& c, std::size_t state, const Token& t) {
+    std::string msg = "Unexpected " + t.kind;
+    if (!t.lexeme.empty() && t.lexeme != t.kind) msg += " (" + t.lexeme + ")";
+    msg += ", expected:";
+    for (auto id : c.grammar.terminals)
+        if (c.action.count({state, id})) msg += " " + c.grammar.names[id];
+    return {msg, t.line, t.column};
+}
+}
+
+//  slr-parser-phase-5：【运行移进归约分析】，移进消费一个 Token，归约保留当前输入并执行 GOTO。
+Result<ParseOutput> parse(const ParserConfig& c, const std::vector<Token>& tokens) {
+    const auto& g = c.grammar;
+    auto error = checkInput(g, tokens);
+    if (!error.message.empty()) return error;
+    std::vector<std::size_t> states{0};
+    std::vector<SemanticValue> values;
+    ParseOutput out;
+    std::size_t pos = 0;
+    while (pos < tokens.size()) {
+        const auto& t = tokens[pos];
+        auto cell = c.action.find({states.back(), g.ids.at(t.kind)});
+        if (cell == c.action.end()) return unexpected(c, states.back(), t);
+        auto a = cell->second;
+        std::ostringstream step;
+        step << '[';
+        for (auto s : states) step << ' ' << s;
+        step << " ] " << t.kind << ' ' << actionText(a);
+        out.trace.push_back(step.str());
+
+        if (a.kind == Action::Kind::Shift) {
+            states.push_back(a.target);
+            values.emplace_back(t);
+            ++pos;
+        } else if (a.kind == Action::Kind::Reduce) {
+            const auto& p = g.productions.at(a.target);
+            if (p.rhs.size() > values.size()) return Diagnostic{"Invalid reduction"};
+            auto base = values.size() - p.rhs.size();
+            auto next = c.goTo.find({states[base], p.lhs});
+            if (next == c.goTo.end()) return Diagnostic{"Missing GOTO for " + g.names[p.lhs]};
+            std::vector<SemanticValue> rhs;
+            for (auto i = base; i < values.size(); ++i) rhs.push_back(std::move(values[i]));
+            auto result = reduceValue(g, p, rhs);
+            if (auto failure = std::get_if<Diagnostic>(&result)) return *failure;
+            values.resize(base);
+            states.resize(base + 1);
+            values.push_back(std::move(std::get<SemanticValue>(result)));
+            states.push_back(next->second);
+        } else {
+            if (t.kind != "EOF" || values.size() != 1 || !std::holds_alternative<Ast>(values[0]))
+                return Diagnostic{"Invalid accept state"};
+            out.root = std::get<Ast>(values[0]);
+            if (!out.root || out.root->kind != AstKind::Program)
+                return Diagnostic{"Expected Program root"};
+            return out;
+        }
+    }
+    return Diagnostic{"Unexpected shift of EOF"};
+}
