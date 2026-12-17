@@ -1,21 +1,63 @@
 cmake_minimum_required(VERSION 3.16)
-project(mini-c LANGUAGES CXX)
+project(mini_c LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-add_executable(lexer-demo
-    src/lexer/main.cpp
-    src/lexer/lexer.cpp
-)
-target_include_directories(lexer-demo PRIVATE ${CMAKE_SOURCE_DIR}/src)
-
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+foreach(config DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${config} "${CMAKE_BINARY_DIR}/bin")
+endforeach()
 if(MSVC)
-    target_compile_options(lexer-demo PRIVATE /utf-8)
+    add_compile_options(/utf-8 /W4)
+else()
+    add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-set_target_properties(lexer-demo PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
-    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/bin"
-    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/bin"
+add_library(mini_c_parser
+    src/parser/grammar.cpp
+    src/parser/first_follow.cpp
+    src/parser/lr0.cpp
+    src/parser/slr_table.cpp
+    src/parser/semantic.cpp
+    src/parser/parser.cpp
 )
+target_include_directories(mini_c_parser PUBLIC src)
+
+add_library(mini_c_ast src/ast/ast.cpp)
+target_include_directories(mini_c_ast PUBLIC src)
+
+add_library(mini_c_ir src/ir/ir.cpp)
+target_include_directories(mini_c_ir PUBLIC src)
+
+# 词法合入前，仍可构建和测试语法、AST 与三地址代码。
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/lexer/lexer.cpp")
+    add_library(mini_c_lexer src/lexer/lexer.cpp)
+    target_include_directories(mini_c_lexer PUBLIC src)
+
+    add_executable(lexer-demo src/lexer/main.cpp)
+    target_link_libraries(lexer-demo PRIVATE mini_c_lexer)
+
+    add_executable(mini-c src/main.cpp)
+    target_link_libraries(mini-c PRIVATE mini_c_lexer mini_c_parser mini_c_ast mini_c_ir)
+else()
+    message(STATUS "Lexer sources are unavailable. Building AST, parser and IR only.")
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(parser_test tests/parser/parser_test.cpp)
+    target_link_libraries(parser_test PRIVATE mini_c_parser)
+    add_test(NAME parser_test COMMAND parser_test)
+
+    add_executable(ir_test tests/ir/ir_test.cpp)
+    target_link_libraries(ir_test PRIVATE mini_c_ir)
+    add_test(NAME ir_test COMMAND ir_test)
+
+    add_executable(ast_test tests/ast/ast_test.cpp)
+    target_link_libraries(ast_test PRIVATE mini_c_ast mini_c_parser)
+    add_test(NAME ast_test COMMAND ast_test)
+
+    set_tests_properties(parser_test ir_test ast_test PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+endif()
