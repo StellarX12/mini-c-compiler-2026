@@ -1,6 +1,7 @@
-//  slr-parser-phase-4：【生成 SLR 分析表】，根据 LR(0) 转移和 FOLLOW 集填表，诊断冲突并导出分析表。
+//  slr-final-phase-2：【诊断与分析记录】，从文法生成 SLR 表并检测输出流写入失败。
 #include "parser.h"
 #include <sstream>
+#include <stdexcept>
 
 namespace {
 using Kind = Action::Kind;
@@ -85,7 +86,7 @@ Result<ParserConfig> buildParser(const std::filesystem::path& path) {
     return config;
 }
 
-//  slr-parser-phase-4：【生成 SLR 分析表】，按状态和符号编号稳定输出所有非空表项。
+//  slr-final-phase-2：【诊断与分析记录】，稳定输出表项及冲突记录，写入失败时报告导出错误。
 void writeParseTable(const ParserConfig& config, std::ostream& out) {
     const auto& g = config.grammar;
     printGrammar(g, out);
@@ -94,4 +95,5 @@ void writeParseTable(const ParserConfig& config, std::ostream& out) {
     for (const auto& [cell, target] : config.goTo)
         out << "GOTO[" << cell.first << ", " << g.names[cell.second] << "] = " << target << '\n';
     for (const auto& entry : config.conflictLog) out << entry << '\n';
+    if (!out) throw std::runtime_error("Cannot write SLR table");
 }

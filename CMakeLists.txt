@@ -50,6 +50,12 @@ if(BUILD_TESTING)
     target_link_libraries(parser_test PRIVATE mini_c_parser)
     add_test(NAME parser_test COMMAND parser_test)
 
+    # slr-final-phase-3：【生成器验证】，验证规则再生成、冲突和输出失败。
+    add_executable(parser_generator_test tests/parser/generator_test.cpp)
+    target_link_libraries(parser_generator_test PRIVATE mini_c_parser mini_c_ast)
+    add_test(NAME parser_generator_test COMMAND parser_generator_test)
+    set_tests_properties(parser_generator_test PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
     add_executable(ir_test tests/ir/ir_test.cpp)
     target_link_libraries(ir_test PRIVATE mini_c_ir)
     add_test(NAME ir_test COMMAND ir_test)
@@ -62,6 +68,12 @@ if(BUILD_TESTING)
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 
     if(TARGET mini_c_lexer)
+        # slr-final-phase-4：【完整语法验收】，复用正式扫描器和 AST，单独验证语法输出。
+        add_executable(parser_final_test tests/parser/final_test.cpp)
+        target_link_libraries(parser_final_test PRIVATE mini_c_lexer mini_c_parser mini_c_ast)
+        add_test(NAME parser_final_test COMMAND parser_final_test)
+        set_tests_properties(parser_final_test PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
         add_executable(ast_source_test tests/ast/source_test.cpp)
         target_link_libraries(ast_source_test PRIVATE mini_c_lexer mini_c_parser mini_c_ast mini_c_ir)
         add_test(NAME ast_source_test COMMAND ast_source_test)
