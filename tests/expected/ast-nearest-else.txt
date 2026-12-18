@@ -1,0 +1,11 @@
+Program
+  VarDecl: a
+  VarDecl: b
+  If
+    Identifier: a
+    If
+      Identifier: b
+      Write
+        Number: 1
+      Write
+        Number: 2

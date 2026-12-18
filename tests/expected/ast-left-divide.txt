@@ -1,0 +1,10 @@
+Program
+  VarDecl: a
+  Assign: a
+    Binary: /
+      Binary: /
+        Number: 8
+        Number: 2
+      Number: 2
+  Write
+    Identifier: a

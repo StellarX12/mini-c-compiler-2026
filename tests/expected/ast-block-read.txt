@@ -1,0 +1,7 @@
+Program
+  Block
+    VarDecl: a
+      Number: 007
+    Read: a
+    Write
+      Identifier: a

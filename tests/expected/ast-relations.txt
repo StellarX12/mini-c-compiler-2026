@@ -1,0 +1,26 @@
+Program
+  VarDecl: a
+  Write
+    Binary: <
+      Identifier: a
+      Number: 1
+  Write
+    Binary: >
+      Identifier: a
+      Number: 1
+  Write
+    Binary: ==
+      Identifier: a
+      Number: 1
+  Write
+    Binary: !=
+      Identifier: a
+      Number: 1
+  Write
+    Binary: <=
+      Identifier: a
+      Number: 1
+  Write
+    Binary: >=
+      Identifier: a
+      Number: 1

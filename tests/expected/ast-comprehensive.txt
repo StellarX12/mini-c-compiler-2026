@@ -1,0 +1,28 @@
+Program
+  VarDecl: n
+  VarDecl: sum
+    Number: 0
+  Read: n
+  While
+    Binary: >
+      Identifier: n
+      Number: 0
+    Block
+      If
+        Binary: !=
+          Identifier: n
+          Number: 2
+        Block
+          Assign: sum
+            Binary: +
+              Identifier: sum
+              Identifier: n
+        Block
+          Write
+            Identifier: n
+      Assign: n
+        Binary: -
+          Identifier: n
+          Number: 1
+  Write
+    Identifier: sum

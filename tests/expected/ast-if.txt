@@ -1,0 +1,10 @@
+Program
+  VarDecl: a
+  If
+    Binary: <
+      Identifier: a
+      Number: 3
+    Assign: a
+      Binary: +
+        Identifier: a
+        Number: 1
