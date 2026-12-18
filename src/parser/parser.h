@@ -1,4 +1,4 @@
-//  slr-parser-phase-1：【编写文法文件】，定义文法的内存表示，集中声明各阶段接口。
+//  slr-final-phase-2：【诊断与分析记录】，保留公共配置接口并声明输出失败的处理方式。
 #pragma once
 
 #include "../common/diagnostic.h"
@@ -77,6 +77,7 @@ void printGrammar(const Grammar& grammar, std::ostream& out);
 
 struct ParseOutput {
     Ast root;
+    // 每项包含动作前状态、类别、动作，以及从 0 开始的 Token 索引、词素和行列。
     std::vector<std::string> trace;
 };
 
@@ -86,7 +87,7 @@ GrammarSets computeSets(const Grammar& grammar);
 Automaton buildLR0(const Grammar& grammar);
 //  slr-parser-phase-4：【生成 SLR 分析表】，从文法文件生成可复用的 SLR 分析表。
 Result<ParserConfig> buildParser(const std::filesystem::path& grammarPath);
-//  slr-parser-phase-4：【生成 SLR 分析表】，输出产生式、稀疏表项及冲突处理记录。
+//  slr-final-phase-2：【诊断与分析记录】，输出产生式和分析表，写入失败时抛出 std::runtime_error。
 void writeParseTable(const ParserConfig& config, std::ostream& out);
-//  slr-parser-phase-5：【运行移进归约分析】，分析带 EOF 的 Token 序列，返回程序树与动作记录。
+//  slr-final-phase-2：【诊断与分析记录】，分析带 EOF 的 Token 序列，返回程序树与带输入位置的轨迹。
 Result<ParseOutput> parse(const ParserConfig& config, const std::vector<Token>& tokens);
