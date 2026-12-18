@@ -1,0 +1,14 @@
+Program
+  VarDecl: a
+    Number: 3
+  While
+    Binary: >
+      Identifier: a
+      Number: 0
+    Block
+      Write
+        Identifier: a
+      Assign: a
+        Binary: -
+          Identifier: a
+          Number: 1

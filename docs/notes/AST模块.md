@@ -1,5 +1,7 @@
 # AST 与可视化初版
 
+Issue #28 的真实源程序测试、完整节点覆盖与待集成事项见 [AST 最终测试记录](../report/AST最终测试记录.md)。用例和预期见 [测试说明](../../tests/expected/AST测试用例说明.md)。根目录构建后运行 CTest 即包含新增的 `ast_source_test`；可另外用 Python 3 运行 `python tests/ast/check_exports.py` 验证统一入口和 SVG 布局。
+
 负责人：于恩熙。对应 Issue #15，设计见 [AST 与测试系统设计](../report/AST与测试系统设计.md)。
 
 ## 接口与集成

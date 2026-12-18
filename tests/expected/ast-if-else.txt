@@ -1,0 +1,12 @@
+Program
+  VarDecl: a
+  If
+    Binary: ==
+      Identifier: a
+      Number: 0
+    Block
+      Write
+        Number: 0
+    Block
+      Write
+        Identifier: a
