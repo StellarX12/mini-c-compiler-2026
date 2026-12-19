@@ -1,9 +1,10 @@
-//  slr-parser-phase-5：【运行移进归约分析】，用状态栈和语义栈运行 SLR 分析器并记录每一步。
+//  slr-final-phase-2：【诊断与分析记录】，运行双栈分析并保留可定位到输入的动作记录。
 #include "semantic.h"
+#include <iomanip>
 #include <sstream>
 
 namespace {
-//  slr-parser-phase-5：【运行移进归约分析】，检查类别、结束符位置和 EOF 词素。
+//  slr-final-phase-2：【诊断与分析记录】，验证 Token 协议并保留缺失 EOF 时已知的最后位置。
 Diagnostic checkInput(const Grammar& g, const std::vector<Token>& tokens) {
     for (std::size_t i = 0; i < tokens.size(); ++i) {
         const auto& t = tokens[i];
@@ -13,7 +14,9 @@ Diagnostic checkInput(const Grammar& g, const std::vector<Token>& tokens) {
         if (id->second == g.eof && (i + 1 != tokens.size() || !t.lexeme.empty()))
             return {"Invalid EOF", t.line, t.column};
     }
-    if (tokens.empty() || tokens.back().kind != "EOF") return {"Missing EOF"};
+    if (tokens.empty()) return {"Missing EOF"};
+    if (tokens.back().kind != "EOF")
+        return {"Missing EOF after " + tokens.back().kind, tokens.back().line, tokens.back().column};
     return {};
 }
 
@@ -28,7 +31,7 @@ Diagnostic unexpected(const ParserConfig& c, std::size_t state, const Token& t) 
 }
 }
 
-//  slr-parser-phase-5：【运行移进归约分析】，移进消费一个 Token，归约保留当前输入并执行 GOTO。
+//  slr-final-phase-2：【诊断与分析记录】，保留动作前状态与 Token 索引，归约只改变栈。
 Result<ParseOutput> parse(const ParserConfig& c, const std::vector<Token>& tokens) {
     const auto& g = c.grammar;
     auto error = checkInput(g, tokens);
@@ -45,7 +48,9 @@ Result<ParseOutput> parse(const ParserConfig& c, const std::vector<Token>& token
         std::ostringstream step;
         step << '[';
         for (auto s : states) step << ' ' << s;
-        step << " ] " << t.kind << ' ' << actionText(a);
+        step << " ] " << t.kind << ' ' << actionText(a)
+             << " | token " << pos << ' ' << std::quoted(t.lexeme)
+             << " @ " << t.line << ':' << t.column;
         out.trace.push_back(step.str());
 
         if (a.kind == Action::Kind::Shift) {
@@ -53,11 +58,15 @@ Result<ParseOutput> parse(const ParserConfig& c, const std::vector<Token>& token
             values.emplace_back(t);
             ++pos;
         } else if (a.kind == Action::Kind::Reduce) {
-            const auto& p = g.productions.at(a.target);
-            if (p.rhs.size() > values.size()) return Diagnostic{"Invalid reduction"};
+            if (a.target == 0 || a.target >= g.productions.size())
+                return Diagnostic{"Invalid reduction number", t.line, t.column};
+            const auto& p = g.productions[a.target];
+            if (p.rhs.size() > values.size())
+                return Diagnostic{"Invalid reduction length", t.line, t.column};
             auto base = values.size() - p.rhs.size();
             auto next = c.goTo.find({states[base], p.lhs});
-            if (next == c.goTo.end()) return Diagnostic{"Missing GOTO for " + g.names[p.lhs]};
+            if (next == c.goTo.end())
+                return Diagnostic{"Missing GOTO for " + g.names[p.lhs], t.line, t.column};
             std::vector<SemanticValue> rhs;
             for (auto i = base; i < values.size(); ++i) rhs.push_back(std::move(values[i]));
             auto result = reduceValue(g, p, rhs);
