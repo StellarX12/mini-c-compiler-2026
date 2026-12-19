@@ -68,6 +68,11 @@ if(BUILD_TESTING)
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 
     if(TARGET mini_c_lexer)
+        add_executable(lexer_test tests/lexer/lexer_test.cpp)
+        target_link_libraries(lexer_test PRIVATE mini_c_lexer)
+        add_test(NAME lexer_test COMMAND lexer_test)
+        set_tests_properties(lexer_test PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
         # slr-final-phase-4：【完整语法验收】，复用正式扫描器和 AST，单独验证语法输出。
         add_executable(parser_final_test tests/parser/final_test.cpp)
         target_link_libraries(parser_final_test PRIVATE mini_c_lexer mini_c_parser mini_c_ast)

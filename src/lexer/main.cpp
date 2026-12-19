@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
 
     const std::vector<Token>& tokens = std::get<std::vector<Token>>(scanned);
     if (argc == 4) {
-        std::ofstream out{std::filesystem::path(argv[3])};
+        std::ofstream out{std::filesystem::path(argv[3]), std::ios::binary};
         if (!out) {
             std::cerr << "0:0: 无法写入输出文件\n";
             return 1;

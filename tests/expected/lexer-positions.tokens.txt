@@ -1,0 +1,4 @@
+int	int	1	1
+IDENT	a	1	5
+;	;	1	6
+EOF		2	1
