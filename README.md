@@ -32,11 +32,16 @@ mini-c-compiler-2026/
 │   ├── ir/             # 从 AST 生成三地址代码
 │   └── common/         # 公共数据结构、位置记录与错误信息
 ├── tests/              # 测试用例及预期结果
+│   ├── lexer/          # 词法测试程序和只检查分词的输入
+│   ├── parser/         # 语法测试
+│   ├── ast/            # AST 测试
+│   ├── ir/             # 三地址代码测试
 │   ├── valid/          # 合法源程序与规则测试输入
 │   ├── invalid/        # 错误源程序与规则测试输入
 │   └── expected/       # 预期 Token、AST、三地址代码及错误信息
 ├── examples/           # 使用示例与答辩演示程序
 ├── docs/               # 项目文档与展示材料
+│   ├── notes/          # 各模块的运行说明和测试记录
 │   ├── report/         # 程序设计文档
 │   ├── slides/         # 答辩 PPT
 │   └── evidence/       # 提交记录、任务管理与代码评审佐证
@@ -63,6 +68,8 @@ mini-c-compiler-2026/
 * 在功能分支开发，通过 Pull Request 提交修改，并关联对应 Issue。
 
 ## 验收方式
+
+查看分词结果、保存 Token 或检查非法字符的位置，见[词法模块](docs/notes/词法模块.md)。
 
 AST 与可视化初版的构建、示例和测试说明见 [AST 模块](docs/notes/AST模块.md)。
 

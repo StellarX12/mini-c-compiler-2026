@@ -62,6 +62,11 @@ if(BUILD_TESTING)
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 
     if(TARGET mini_c_lexer)
+        add_executable(lexer_test tests/lexer/lexer_test.cpp)
+        target_link_libraries(lexer_test PRIVATE mini_c_lexer)
+        add_test(NAME lexer_test COMMAND lexer_test)
+        set_tests_properties(lexer_test PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
         add_executable(ast_source_test tests/ast/source_test.cpp)
         target_link_libraries(ast_source_test PRIVATE mini_c_lexer mini_c_parser mini_c_ast mini_c_ir)
         add_test(NAME ast_source_test COMMAND ast_source_test)
