@@ -50,7 +50,7 @@ mini-c-compiler-2026/
 └── README.md           # 项目介绍与目录说明
 ```
 
-`output/` 中的运行产物默认不提交；需要保留的测试预期放入 `tests/expected/`，答辩展示材料放入 `docs/`。程序入口和运行命令确定后再补充。
+`output/` 中的运行产物默认不提交。测试预期放在 `tests/expected/`，答辩展示材料放在 `docs/`。
 
 ## 任务分配方式
 
@@ -77,23 +77,35 @@ AST 与可视化初版的构建、示例和测试说明见 [AST 模块](docs/not
 * 由另一名成员确认功能正常，再合并代码、关闭任务。
 * 最后联调完整流程，确认声明、赋值、条件、循环和读写均可处理，Token、AST 图和三地址代码可保存，错误程序能报错。
 
-## 初版构建与运行
+## 构建与运行
 
-在仓库根目录使用 CMake 3.16 或以上版本和支持 C++17 的编译器构建。
+需要 CMake 3.16 或以上版本和支持 C++17 的编译器。以下命令在仓库根目录的 PowerShell 中运行。使用 MinGW 时，可在第一次配置时加上 `-G "MinGW Makefiles"`。
 
 ```powershell
 cmake -S . -B tmp/build -DCMAKE_BUILD_TYPE=Release
 cmake --build tmp/build --config Release
-ctest --test-dir tmp/build -C Release --output-on-failure
+cmake -E chdir tmp/build ctest -C Release --output-on-failure
 ```
 
-词法源码合入后，CMake 会构建统一入口 `mini-c`。下面的示例包含声明、赋值、表达式和输出语句。
+用统一入口编译[综合程序](tests/valid/ast-comprehensive.mc)。它包含读入、循环、嵌套分支、赋值和输出。编译器将 `read(n)` 翻译成四元式，编译时无需输入数值。
 
 ```powershell
-.\tmp\build\bin\mini-c.exe --lexer rules/lexer.rules --grammar rules/grammar.txt --source examples/ir-demo.mc --out output/ir-demo
+.\tmp\build\bin\mini-c.exe --lexer rules/lexer.rules --grammar rules/grammar.txt --source tests/valid/ast-comprehensive.mc --out output/ir-comprehensive
+if ($LASTEXITCODE -eq 0) { Get-Content output/ir-comprehensive/ir.txt }
 ```
 
-输出目录包含 Token、SLR 分析表、分析记录、AST 文本和树图，以及四元式 `ir.txt`。四元式可与 [ir-demo.txt](tests/expected/ir-demo.txt) 对照。初版支持声明及初始化、赋值、二元表达式和 `write`。条件、循环和读入由后续版本接入。
+`--lexer`、`--grammar`、`--source` 分别指定词法规则、文法和源程序。`--out` 默认为 `output/`。带空格的路径用双引号括起来。运行 `mini-c --help` 可查看参数说明。
+
+| 输出文件 | 内容 |
+| --- | --- |
+| `tokens.txt` | Token 类别、词素、行、列，最后一项为 EOF |
+| `slr-table.txt`、`parse-trace.txt` | 产生式、SLR 分析表与语法分析过程 |
+| `ast.txt`、`ast.dot`、`ast.svg` | 文本树、DOT 和可直接用浏览器打开的树图 |
+| `ir.txt` | 每行一条四元式，综合示例可对照[预期结果](tests/expected/ir-comprehensive.txt) |
+
+成功时打印七个文件的路径，退出码为 0。失败时退出码为 1，标准错误显示失败阶段、原因和可用的位置信息。重复使用同一目录时，分析失败会保留上次成功的文件，请以本次退出码判断编译结果。
+
+在综合示例中，`@L1` 是循环条件入口，`@L2` 是循环出口，`@L3` 是 `else` 入口，`@L4` 是分支汇合点。指令格式及生成规则见[三地址代码与集成系统设计](docs/report/三地址代码与集成系统设计.md)。
 
 ## 关键日期
 
