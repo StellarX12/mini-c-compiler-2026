@@ -33,6 +33,8 @@ void testBuilder() {
     check(actual.str() == text, "Unexpected quadruple output");
     check(builder.code.front().arg1.empty(), "Output changed an empty operand");
     check(IrBuilder{}.newTemp() == "%t1", "Temporary number did not reset");
+    check(builder.newLabel() == "@L1" && builder.newLabel() == "@L2", "Incorrect label sequence");
+    check(builder.newTemp() == "%t3", "Labels changed temporary numbering");
     std::cout << actual.str();
 }
 
@@ -72,6 +74,34 @@ void testInitializer() {
     product->children[1].reset();
     check(std::holds_alternative<Diagnostic>(generateIr(root)), "Accepted a missing operand");
 }
+
+void testNestedLoops() {
+    auto root = makeNode(AstKind::Program);
+    auto outer = makeNode(AstKind::While);
+    auto inner = makeNode(AstKind::While, "", 3, 5);
+    auto condition = makeNode(AstKind::Binary, ">");
+    condition->children = {makeNode(AstKind::Identifier, "x"), makeNode(AstKind::Number, "0")};
+    inner->children = {condition, makeNode(AstKind::Read, "x")};
+    outer->children = {makeNode(AstKind::Identifier, "flag"), inner};
+    root->children = {outer};
+
+    // 同一棵树翻译两次，每次都从 @L1、%t1 开始，内外循环各自回跳。
+    for (int i = 0; i < 2; ++i) {
+        const auto code = generateIr(root);
+        std::ostringstream output;
+        writeIr(std::get<std::vector<Quadruple>>(code), output);
+        check(output.str() ==
+              "(label, -, -, @L1)\n(jz, flag, -, @L2)\n"
+              "(label, -, -, @L3)\n(>, x, 0, %t1)\n(jz, %t1, -, @L4)\n"
+              "(read, -, -, x)\n(jmp, -, -, @L3)\n(label, -, -, @L4)\n"
+              "(jmp, -, -, @L1)\n(label, -, -, @L2)\n",
+              "Incorrect nested loop translation");
+    }
+    inner->children[1].reset();
+    const auto failed = generateIr(root);
+    const auto& error = std::get<Diagnostic>(failed);
+    check(error.line == 3 && error.column == 5, "Missing inner body location");
+}
 }
 
 int main() {
@@ -79,7 +109,8 @@ int main() {
         testBuilder();
         testRoot();
         testInitializer();
-        std::cout << "IR output, root and initializer checks passed\n";
+        testNestedLoops();
+        std::cout << "IR output, root, initializer and loop checks passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;

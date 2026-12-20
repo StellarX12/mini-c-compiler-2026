@@ -30,7 +30,7 @@ target_include_directories(mini_c_ast PUBLIC src)
 add_library(mini_c_ir src/ir/ir.cpp)
 target_include_directories(mini_c_ir PUBLIC src)
 
-# 词法合入前，仍可构建和测试语法、AST 与三地址代码。
+# 统一入口链接四个模块，独立的语法、AST 和 IR 测试仍可单独构建。
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/lexer/lexer.cpp")
     add_library(mini_c_lexer src/lexer/lexer.cpp)
     target_include_directories(mini_c_lexer PUBLIC src)
@@ -40,6 +40,9 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/lexer/lexer.cpp")
 
     add_executable(mini-c src/main.cpp)
     target_link_libraries(mini-c PRIVATE mini_c_lexer mini_c_parser mini_c_ast mini_c_ir)
+    if(MINGW)
+        target_link_options(mini-c PRIVATE -municode)
+    endif()
 else()
     message(STATUS "Lexer sources are unavailable. Building AST, parser and IR only.")
 endif()
@@ -83,5 +86,11 @@ if(BUILD_TESTING)
         target_link_libraries(ast_source_test PRIVATE mini_c_lexer mini_c_parser mini_c_ast mini_c_ir)
         add_test(NAME ast_source_test COMMAND ast_source_test)
         set_tests_properties(ast_source_test PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
+        add_test(NAME compiler_cli_test
+            COMMAND "${CMAKE_COMMAND}" "-DCOMPILER=$<TARGET_FILE:mini-c>"
+                    "-DTEST_DIR=${CMAKE_CURRENT_BINARY_DIR}/cli-tests"
+                    -P "${PROJECT_SOURCE_DIR}/tests/ir/check_cli.cmake")
+        set_tests_properties(compiler_cli_test PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     endif()
 endif()
