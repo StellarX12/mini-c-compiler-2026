@@ -2,9 +2,7 @@
 
 编译原理课程期末项目，实现 mini-C 语言的编译器及相关分析器生成器。
 
-项目采用**三地址代码路线**，最终输出 Token、可视化 AST 和三地址代码
-
-开发语言为 **C++**，语法分析采用 **SLR(1)**。
+项目采用 **C++17**，语法分析采用 **SLR(1)**。统一入口 `mini-c` 保存 Token、SLR 分析表与分析轨迹、可视化 AST，以及四元式形式的三地址代码。
 
 ## 项目目标
 
@@ -13,12 +11,15 @@
 * 从 AST 生成三地址代码，并保存输出结果。
 * 对错误源程序提供报错信息。
 
-支持变量声明、赋值、条件分支、循环和输入输出语句。
+支持 `int` 声明及初始化、赋值、代码块、`if` / `if-else`、`while`、`read` 和 `write`。表达式支持算术运算、单次关系比较及括号。
 
 ```text
-词法规则 / 语法规则 → 分析器生成器 → 对应的分析器
+rules/lexer.rules → 词法生成器 → 最小化 DFA
+rules/grammar.txt → 语法生成器 → SLR(1) 分析表
 源程序 → Token → AST → 三地址代码
 ```
+
+`mini-c` 每次运行都读取指定的规则文件并在内存中构建分析器。语法归约中的 AST 构造动作对应本项目的 mini-C 产生式。
 
 ## 项目结构
 
@@ -38,14 +39,15 @@ mini-c-compiler-2026/
 │   ├── ir/             # 三地址代码测试
 │   ├── valid/          # 合法源程序与规则测试输入
 │   ├── invalid/        # 错误源程序与规则测试输入
-│   └── expected/       # 预期 Token、AST、三地址代码及错误信息
+│   └── expected/       # 预期 Token、AST、三地址代码与用例清单
 ├── examples/           # 使用示例与答辩演示程序
 ├── docs/               # 项目文档与展示材料
 │   ├── notes/          # 各模块的运行说明和测试记录
-│   ├── report/         # 程序设计文档
-│   ├── slides/         # 答辩 PPT
-│   └── evidence/       # 提交记录、任务管理与代码评审佐证
+│   ├── report/         # 模块设计与最终测试记录
+│   ├── slides/         # 答辩材料预留目录
+│   └── evidence/       # AST 可视化示例
 ├── output/             # 本地运行产物：分析表、Token、AST 图和三地址代码
+├── CMakeLists.txt      # 构建目标和 CTest 测试入口
 ├── .gitignore          # Git 忽略规则
 └── README.md           # 项目介绍与目录说明
 ```
@@ -69,20 +71,14 @@ mini-c-compiler-2026/
 
 ## 验收方式
 
-查看分词结果、保存 Token 或检查非法字符的位置，见[词法模块](docs/notes/词法模块.md)。
-
-AST 与可视化初版的构建、示例和测试说明见 [AST 模块](docs/notes/AST模块.md)。
-
-* 各模块完成后，用示例程序检查输出，发现问题及时修复。
-* 由另一名成员确认功能正常，再合并代码、关闭任务。
-* 最后联调完整流程，确认声明、赋值、条件、循环和读写均可处理，Token、AST 图和三地址代码可保存，错误程序能报错。
+根目录的 CMake 配置注册了 8 项 CTest，覆盖词法、SLR(1) 建表与语法分析、AST、IR 及统一入口。端到端测试使用[用例清单](tests/expected/ast-cases.tsv)中的 13 个合法程序和 8 个错误程序。验收结果与输出核对方式见[系统最终测试记录](docs/report/系统最终测试记录.md)。如需单独查看或保存 Token，见[词法模块](docs/notes/词法模块.md)。
 
 ## 构建与运行
 
-需要 CMake 3.16 或以上版本和支持 C++17 的编译器。以下命令在仓库根目录的 PowerShell 中运行。使用 MinGW 时，可在第一次配置时加上 `-G "MinGW Makefiles"`。
+需要 CMake 3.16 或以上版本和支持 C++17 的编译器。以下命令在仓库根目录的 PowerShell 中运行。使用 MSVC 与 Ninja 时，在 Visual Studio Developer PowerShell 中配置并加上 `-G Ninja -DCMAKE_TRY_COMPILE_CONFIGURATION=Release`。使用 MinGW Makefiles 时加上 `-G "MinGW Makefiles"`。切换生成器时请使用新的构建目录。
 
 ```powershell
-cmake -S . -B tmp/build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B tmp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build tmp/build --config Release
 cmake -E chdir tmp/build ctest -C Release --output-on-failure
 ```
@@ -94,7 +90,7 @@ cmake -E chdir tmp/build ctest -C Release --output-on-failure
 if ($LASTEXITCODE -eq 0) { Get-Content output/ir-comprehensive/ir.txt }
 ```
 
-`--lexer`、`--grammar`、`--source` 分别指定词法规则、文法和源程序。`--out` 默认为 `output/`。带空格的路径用双引号括起来。运行 `mini-c --help` 可查看参数说明。
+`--lexer`、`--grammar`、`--source` 分别指定词法规则、文法和源程序，三项均为必填。`--out` 默认为 `output/`。带空格的路径用双引号括起来。运行 `.\tmp\build\bin\mini-c.exe --help` 可查看参数说明。
 
 | 输出文件 | 内容 |
 | --- | --- |
@@ -103,7 +99,7 @@ if ($LASTEXITCODE -eq 0) { Get-Content output/ir-comprehensive/ir.txt }
 | `ast.txt`、`ast.dot`、`ast.svg` | 文本树、DOT 和可直接用浏览器打开的树图 |
 | `ir.txt` | 每行一条四元式，综合示例可对照[预期结果](tests/expected/ir-comprehensive.txt) |
 
-成功时打印七个文件的路径，退出码为 0。失败时退出码为 1，标准错误显示失败阶段、原因和可用的位置信息。重复使用同一目录时，分析失败会保留上次成功的文件，请以本次退出码判断编译结果。
+成功时打印七个文件的路径，退出码为 0。失败时退出码为 1，标准错误显示原因，以及适用时的失败阶段和行列号。重复使用同一目录时，分析失败会保留上次成功的输出，请以本次退出码判断编译结果。
 
 在综合示例中，`@L1` 是循环条件入口，`@L2` 是循环出口，`@L3` 是 `else` 入口，`@L4` 是分支汇合点。指令格式及生成规则见[三地址代码与集成系统设计](docs/report/三地址代码与集成系统设计.md)。
 
